@@ -649,6 +649,82 @@
      PLAYER INITIALIZATION
   ========================= */
 
+  const READY_TIMEOUT = 10000;
+  const MAX_INIT_ATTEMPTS = 3;
+
+  let readyTimer = null;
+  let initAttempts = 0;
+
+
+  function findIframe() {
+
+    return (
+      document.querySelector("#youtube_embedplayer iframe") ||
+      document.querySelector("iframe#youtube_embedplayer")
+    );
+
+  }
+
+
+  /* Reload the iframe, then attach the API only after it has loaded. */
+
+  function reloadIframeThenInit(iframe) {
+
+    function onLoad() {
+
+      iframe.removeEventListener("load", onLoad);
+
+      setTimeout(
+        function () {
+          initPlayer(iframe);
+        },
+        500
+      );
+
+    }
+
+    iframe.addEventListener("load", onLoad);
+
+    iframe.src = iframe.src;
+
+  }
+
+
+  function onReadyTimeout() {
+
+    if (window.VODPlayer.ready) {
+      return;
+    }
+
+    initAttempts++;
+
+    console.warn(
+      "[VODPlayer] Player not ready after " +
+      (READY_TIMEOUT / 1000) + "s (attempt " +
+      initAttempts + "/" + MAX_INIT_ATTEMPTS + ")"
+    );
+
+    const iframe = findIframe();
+
+    if (initAttempts >= MAX_INIT_ATTEMPTS || !iframe) {
+
+      console.warn(
+        "[VODPlayer] Giving up on in-page recovery, reloading page"
+      );
+
+      location.reload();
+
+      return;
+
+    }
+
+    window.player = null;
+
+    reloadIframeThenInit(iframe);
+
+  }
+
+
   function initPlayer(iframe) {
 
     if (window.player) {
@@ -665,6 +741,18 @@
     console.log(
       "[VODPlayer] Initializing player"
     );
+
+
+    /* If onReady never fires (iframe was still reloading when the
+       API attached: "postMessage target origin mismatch"), rebuild. */
+
+    clearTimeout(readyTimer);
+
+    readyTimer =
+      setTimeout(
+        onReadyTimeout,
+        READY_TIMEOUT
+      );
 
 
     window.player =
@@ -703,6 +791,8 @@
       "[VODPlayer] Player ready"
     );
 
+
+    clearTimeout(readyTimer);
 
     window.VODPlayer.ready =
       true;
