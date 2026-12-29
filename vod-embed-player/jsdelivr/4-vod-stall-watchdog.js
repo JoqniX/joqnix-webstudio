@@ -28,6 +28,11 @@
   const MAX_RELOADS = 5;
   const RELOAD_WINDOW = 30 * 60 * 1000;
 
+  // Once MAX_RELOADS is hit, keep retrying but no faster than this,
+  // so a stream that is stuck (audio but no video) is never left
+  // dead for the whole RELOAD_WINDOW.
+  const SLOW_RELOAD_COOLDOWN = 3 * 60 * 1000;
+
   const RELOAD_LOG_KEY = "joqnix_vod_watchdog_reloads";
 
   // YT.PlayerState values (kept numeric so this script
@@ -90,11 +95,16 @@
 
     const recent = readReloadLog();
 
-    if (recent.length >= MAX_RELOADS) {
+    const lastReload = recent.length ? Math.max.apply(null, recent) : 0;
+
+    if (
+      recent.length >= MAX_RELOADS &&
+      Date.now() - lastReload < SLOW_RELOAD_COOLDOWN
+    ) {
       warn(
         "Reload blocked by loop guard (" +
         recent.length + " reloads in the last " +
-        Math.round(RELOAD_WINDOW / 60000) + " min). Reason was:",
+        Math.round(RELOAD_WINDOW / 60000) + " min, cooling down). Reason was:",
         reason
       );
 
