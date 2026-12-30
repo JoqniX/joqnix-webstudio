@@ -1,0 +1,26 @@
+name: Purge jsDelivr cache
+
+# jsDelivr caches @main for up to ~12h. Purge every served script on push
+# so Webstudio always loads the latest version.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**/jsdelivr/**"
+  workflow_dispatch:
+
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Purge jsDelivr
+        run: |
+          for f in $(git ls-files | grep '/jsdelivr/.*\.\(js\|css\)$'); do
+            echo "Purging $f"
+            curl -fsS "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@main/$f" || echo "purge failed for $f"
+            echo
+          done
