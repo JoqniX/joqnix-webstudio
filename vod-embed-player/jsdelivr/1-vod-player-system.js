@@ -1219,29 +1219,6 @@
 
 
   /* =========================
-     STREAM DATES
-     videoId → ISO 8601 UTC start time
-  ========================= */
-
-  let streamDates = {};
-
-  fetch(
-    "https://raw.githubusercontent.com/JoqniX/joqnix-youtube-data/Main-dayo/data/stream_dates.json"
-  )
-    .then((r) => r.json())
-    .then((map) => {
-      streamDates = map || {};
-      updateVideoMeta();
-    })
-    .catch((error) => {
-      console.warn(
-        "[VODPlayer] Stream dates unavailable:",
-        error
-      );
-    });
-
-
-  /* =========================
      METADATA
   ========================= */
 
@@ -1276,13 +1253,6 @@
       setText(
         "yt-duration",
         formatTime(duration)
-      );
-
-
-      /* Stream date (ISO 8601 UTC) → #np-date */
-      setText(
-        "np-date",
-        streamDates[data?.video_id] || ""
       );
 
 
