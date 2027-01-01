@@ -1258,6 +1258,81 @@
     });
 
 
+  /* Formats the ISO date using optional attributes set on #np-date in
+     Webstudio (Properties & attributes → +):
+       data-locale       e.g. en-GB, ja-JP   (default: viewer's browser)
+       data-timezone     e.g. Asia/Tokyo     (default: viewer's timezone)
+       data-date-style   full | long | medium | short
+       data-time-style   full | long | medium | short
+       data-options      JSON for Intl.DateTimeFormat, e.g.
+                         {"day":"numeric","month":"short","year":"numeric"}
+     No attributes set → the raw ISO string is shown. */
+
+  function formatStreamDate(iso) {
+
+    if (!iso) {
+      return "";
+    }
+
+    const el =
+      document.getElementById("np-date");
+
+    if (!el) {
+      return iso;
+    }
+
+    const d = el.dataset;
+
+    if (
+      !d.locale &&
+      !d.timezone &&
+      !d.dateStyle &&
+      !d.timeStyle &&
+      !d.options
+    ) {
+      return iso;
+    }
+
+    try {
+
+      let options = {};
+
+      if (d.options) {
+        options = JSON.parse(d.options);
+      } else if (d.dateStyle || d.timeStyle) {
+        if (d.dateStyle) options.dateStyle = d.dateStyle;
+        if (d.timeStyle) options.timeStyle = d.timeStyle;
+      } else {
+        options = {
+          day: "numeric",
+          month: "short",
+          year: "numeric"
+        };
+      }
+
+      if (d.timezone) {
+        options.timeZone = d.timezone;
+      }
+
+      return new Intl.DateTimeFormat(
+        d.locale || undefined,
+        options
+      ).format(new Date(iso));
+
+    } catch (error) {
+
+      console.warn(
+        "[VODPlayer] Date format failed:",
+        error
+      );
+
+      return iso;
+
+    }
+
+  }
+
+
   /* =========================
      METADATA
   ========================= */
@@ -1299,7 +1374,9 @@
       /* Stream date (ISO 8601 UTC) → #np-date */
       setText(
         "np-date",
-        streamDates[data?.video_id] || ""
+        formatStreamDate(
+          streamDates[data?.video_id]
+        )
       );
 
 
